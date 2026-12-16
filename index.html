@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#537c68">
 <title>Mi bienestar</title>
@@ -17,289 +17,65 @@ h3{margin:0 0 12px}
 p{line-height:1.5}
 small{color:#68776e}
 header p{margin-bottom:0}
-main{max-width:650px;margin:auto;padding:16px 16px 110px}
+main{max-width:650px;margin:auto;padding:16px 16px 120px}
 .card{background:white;padding:18px;border-radius:18px;margin-bottom:14px;box-shadow:0 3px 12px #00000008}
-nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:10px 3px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -3px 15px #00000010}
-nav button{background:none;color:#537c68;font-size:11px;padding:6px 3px;margin:0;flex:1}
-nav span{display:block;font-size:23px;margin-bottom:5px}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:10px 2px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -3px 15px #00000010;z-index:10}
+nav button{background:none;color:#537c68;font-size:10px;padding:6px 2px;margin:0;flex:1}
+nav button.active{background:#e5eee7}
+nav span{display:block;font-size:22px;margin-bottom:5px}
 button{background:#537c68;color:white;border:0;border-radius:12px;padding:13px;font-size:15px;cursor:pointer;margin-top:10px}
 button.full{width:100%}
 button.secondary{background:#e5eee7;color:#345443}
-select,input{width:100%;padding:12px;border:1px solid #d5ded6;border-radius:10px;font-size:16px;background:white;color:#263b32;margin:8px 0}
+select,input,textarea{width:100%;padding:12px;border:1px solid #d5ded6;border-radius:10px;font-size:16px;background:white;color:#263b32;margin:8px 0;font-family:inherit}
+textarea{min-height:100px}
 .option{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #e0e8e1;border-radius:10px;margin:7px 0}
 .option input{width:auto;accent-color:#537c68;margin:0}
 .ingredients{background:#edf3ed;padding:13px;border-radius:12px;margin-top:12px;line-height:1.7;font-size:14px}
 .total{font-size:32px;font-weight:bold;color:#537c68}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat{background:#edf3ed;padding:14px;border-radius:12px}
-.stat strong{display:block;font-size:23px;margin-top:5px}
+.stat{background:#edf3ed;padding:14px;border-radius:12px;font-size:13px}
+.stat strong{display:block;font-size:22px;margin-top:5px}
 .bar{height:12px;background:#dce7df;border-radius:20px;overflow:hidden;margin:15px 0}
 .bar div{height:100%;background:#537c68}
 .item{padding:12px 0;border-bottom:1px solid #edf0ed;display:flex;align-items:center;gap:10px}
 .item input{width:auto;margin:0;accent-color:#537c68}
-.item button{margin:0;padding:7px;background:#e9efea;color:#345443}
+.item button{margin:0;padding:8px;background:#e9efea;color:#345443}
 .item label{flex:1}
 .item input:checked+label{text-decoration:line-through;opacity:.5}
 .hidden{display:none}
 svg{width:100%;height:auto}
 .notice{font-size:12px;color:#68776e;line-height:1.5}
+.record{padding:15px 0;border-bottom:1px solid #e0e8e1}
+.record h3{margin:6px 0}
+.version{font-size:11px;opacity:.8}
 </style>
 </head>
- <script>
-let diary=load("diary",[]);
-let diaryDate=today();
-let editId=null;
-
-function safeText(s){
-return String(s).replace(/[&<>"']/g,c=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",
-'"':"&quot;","'":"&#39;"
-}[c]));
-}
-
-const diarySection=document.createElement("section");
-diarySection.id="diario";
-diarySection.className="hidden";
-document.querySelector("main").appendChild(diarySection);
-
-const diaryButton=document.createElement("button");
-diaryButton.innerHTML="<span>📖</span>Diario";
-diaryButton.onclick=()=>show("diario");
-document.querySelector("nav").appendChild(diaryButton);
-
-function registerMeal(i){
-let m=meals[i];
-let o=m.options[plan[selectedDay][i]];
-diaryDate=today();
-editId=null;
-show("diario");
-document.getElementById("dType").value=m.name;
-document.getElementById("dFood").value=o[0];
-document.getElementById("dAmount").value=o[1].map(x=>x[1]+" "+x[2]+" de "+x[0]).join("\n");
-document.getElementById("dCalories").value=m.cal;
-document.getElementById("dFood").focus();
-}
-
-const originalMenu=renderMenu;
-renderMenu=function(){
-originalMenu();
-document.querySelectorAll("#menu .ingredients").forEach((el,i)=>{
-let b=document.createElement("button");
-b.className="full secondary";
-b.textContent="✓ Registrar comida consumida";
-b.onclick=()=>registerMeal(i);
-el.after(b);
-});
-};
-
-function saveMeal(){
-let date=document.getElementById("dDate").value;
-let type=document.getElementById("dType").value;
-let food=document.getElementById("dFood").value.trim();
-let amount=document.getElementById("dAmount").value.trim();
-let raw=document.getElementById("dCalories").value;
-let cal=raw===""?null:Number(raw);
-
-if(!date||!food||(cal!==null&&(!Number.isFinite(cal)||cal<0))){
-alert("Revisá los datos de la comida.");
-return;
-}
-
-let record={
-id:editId||Date.now().toString(),
-date,type,food,amount,cal
-};
-
-diary=diary.filter(x=>x.id!==record.id);
-diary.push(record);
-save("diary",diary);
-diaryDate=date;
-editId=null;
-renderDiary();
-}
-
-function editMeal(i){
-let x=diary[i];
-diaryDate=x.date;
-editId=x.id;
-renderDiary();
-document.getElementById("dType").value=x.type;
-document.getElementById("dFood").value=x.food;
-document.getElementById("dAmount").value=x.amount;
-document.getElementById("dCalories").value=x.cal??"";
-window.scrollTo(0,0);
-}
-
-function removeMeal(i){
-if(!confirm("¿Eliminar esta comida?"))return;
-diary.splice(i,1);
-save("diary",diary);
-editId=null;
-renderDiary();
-}
-
-function weeklyAverage(){
-let end=new Date(diaryDate+"T12:00:00");
-let start=new Date(end);
-start.setDate(start.getDate()-6);
-let totals={};
-diary.forEach(x=>{
-let d=new Date(x.date+"T12:00:00");
-if(d>=start&&d<=end&&x.cal!==null){
-totals[x.date]=(totals[x.date]||0)+x.cal;
-}
-});
-let vals=Object.values(totals);
-return vals.length?
-Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)+" kcal":
-"Sin registros";
-}
-
-function backup(){
-let data={plan,weights,walks,goals,checked,diary};
-let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
-let url=URL.createObjectURL(blob);
-let a=document.createElement("a");
-a.href=url;
-a.download="mi-bienestar-respaldo-"+today()+".json";
-a.click();
-setTimeout(()=>URL.revokeObjectURL(url),1000);
-}
-
-async function restore(file){
-if(!file)return;
-try{
-let d=JSON.parse(await file.text());
-if(!Array.isArray(d.plan)||d.plan.length!==7||
-!d.plan.every(day=>Array.isArray(day)&&day.length===4&&day.every(n=>Number.isInteger(n)&&n>=0&&n<=2))||
-!Array.isArray(d.weights)||!Array.isArray(d.walks)||
-!Array.isArray(d.diary)||!d.goals||
-!d.checked)throw Error();
-
-if(!confirm("¿Reemplazar los registros actuales por el respaldo?"))return;
-plan=d.plan;
-weights=d.weights;
-walks=d.walks;
-goals=d.goals;
-checked=d.checked;
-diary=d.diary;
-Object.entries(d).forEach(([k,v])=>{
-if(["plan","weights","walks","goals","checked","diary"].includes(k))save(k,v);
-});
-editId=null;
-renderAll();
-}catch(e){alert("El archivo no es un respaldo válido.");}
-}
-
-function renderDiary(){
-let records=diary.map((x,i)=>({...x,index:i})).filter(x=>x.date===diaryDate);
-let total=records.reduce((s,x)=>s+(x.cal??0),0);
-
-diarySection.innerHTML=`
-<h2>Mi diario de alimentación</h2>
-
-<div class="card">
-<h3>Fecha del registro</h3>
-<input id="dDate" type="date" value="${diaryDate}"
-onchange="if(this.value){diaryDate=this.value;editId=null;renderDiary()}">
-<div class="stats">
-<div class="stat">Calorías registradas
-<strong>${total} kcal</strong></div>
-<div class="stat">Comidas registradas
-<strong>${records.length}</strong></div>
-</div>
-<p class="notice">Total estimado de los alimentos registrados, no necesariamente de todo lo consumido.</p>
-</div>
-
-<div class="card">
-<h3>${editId?"Editar comida":"Registrar comida"}</h3>
-<select id="dType">
-<option>Desayuno</option>
-<option>Almuerzo</option>
-<option>Merienda</option>
-<option>Cena</option>
-<option>Extra</option>
-</select>
-
-<input id="dFood" placeholder="¿Qué comiste?">
-
-<textarea id="dAmount" placeholder="Ingredientes y cantidades"
-style="width:100%;padding:12px;border:1px solid #d5ded6;border-radius:10px;font:inherit;min-height:100px"></textarea>
-
-<input id="dCalories" type="number" min="0"
-placeholder="Calorías estimadas (opcional)">
-
-<p class="notice">Si modificás las cantidades, ajustá también las calorías. Podés dejarlas vacías si no las conocés.</p>
-
-<button class="full" onclick="saveMeal()">Guardar comida</button>
-${editId?'<button class="full secondary" onclick="editId=null;renderDiary()">Cancelar edición</button>':""}
-</div>
-
-<div class="card">
-<h3>Comidas del día</h3>
-${records.map(x=>`
-<div style="padding:14px 0;border-bottom:1px solid #e0e8e1">
-<small>${safeText(x.type)}</small>
-<h3>${safeText(x.food)}</h3>
-<div style="white-space:pre-wrap;font-size:14px">${safeText(x.amount)}</div>
-<p><strong>${x.cal===null?"Calorías sin registrar":x.cal+" kcal aprox."}</strong></p>
-<button class="secondary" onclick="editMeal(${x.index})">Editar</button>
-<button class="secondary" onclick="removeMeal(${x.index})">Eliminar</button>
-</div>`).join("")||"<p>Todavía no registraste comidas para esta fecha.</p>"}
-</div>
-
-<div class="card">
-<h3>Promedio de los últimos 7 días</h3>
-<div class="total">${weeklyAverage()}</div>
-<p class="notice">Promedio de calorías registradas en los días con datos calóricos, incluyendo días incompletos.</p>
-</div>
-
-<div class="card">
-<h3>Histórico</h3>
-${[...new Set(diary.map(x=>x.date))].sort().reverse().map(d=>`
-<div class="item">
-<label>${safeText(d)}</label>
-<button onclick="diaryDate='${safeText(d)}';editId=null;renderDiary();window.scrollTo(0,0)">Ver día</button>
-</div>`).join("")||"<p>Sin registros anteriores.</p>"}
-</div>
-
-<div class="card">
-<h3>Respaldo de mis datos</h3>
-<p>Guardá una copia de tu menú, peso, caminatas y comidas.</p>
-<button class="full" onclick="backup()">Exportar respaldo</button>
-<p>Restaurar un respaldo anterior:</p>
-<input type="file" accept=".json" onchange="restore(this.files[0])">
-<p class="notice">El respaldo contiene información personal. Guardalo en un lugar privado.</p>
-</div>`;
-}
-
-const originalRenderAll=renderAll;
-renderAll=function(){
-originalRenderAll();
-renderDiary();
-};
-renderAll();
-</script>
 <body>
 <header>
 <h1>Mi bienestar 🌿</h1>
 <p>Un día a la vez</p>
+<div class="version">Versión 2.0</div>
 </header>
+
 <main>
 <section id="menu"></section>
 <section id="semana" class="hidden"></section>
 <section id="compras" class="hidden"></section>
 <section id="peso" class="hidden"></section>
 <section id="caminatas" class="hidden"></section>
+<section id="diario" class="hidden"></section>
 </main>
+
 <nav>
-<button onclick="show('menu')"><span>🍽️</span>Menú</button>
-<button onclick="show('semana')"><span>📅</span>Semana</button>
-<button onclick="show('compras')"><span>🛒</span>Compras</button>
-<button onclick="show('peso')"><span>⚖️</span>Progreso</button>
-<button onclick="show('caminatas')"><span>👟</span>Caminatas</button>
+<button data-tab="menu" onclick="show('menu')"><span>🍽️</span>Menú</button>
+<button data-tab="semana" onclick="show('semana')"><span>📅</span>Semana</button>
+<button data-tab="compras" onclick="show('compras')"><span>🛒</span>Compras</button>
+<button data-tab="peso" onclick="show('peso')"><span>⚖️</span>Progreso</button>
+<button data-tab="caminatas" onclick="show('caminatas')"><span>👟</span>Caminatas</button>
+<button data-tab="diario" onclick="show('diario')"><span>📖</span>Diario</button>
 </nav>
+
 <script>
 const meals=[
 {name:"Desayuno",time:"09:30",cal:350,options:[
@@ -323,87 +99,167 @@ const meals=[
 ["Merluza con puré",[["Merluza",200,"g"],["Papa",200,"g"],["Leche descremada",50,"ml"],["Verduras",150,"g"],["Aceite",5,"ml"]]]
 ]}
 ];
+
 const days=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+
 function load(k,d){
-try{return JSON.parse(localStorage.getItem("bienestar_"+k))??d}catch(e){return d}
+try{return JSON.parse(localStorage.getItem("bienestar_"+k))??d}
+catch(e){return d}
 }
+
 function save(k,v){
-try{localStorage.setItem("bienestar_"+k,JSON.stringify(v))}
-catch(e){alert("No se pudieron guardar los datos en este navegador.")}
+try{
+localStorage.setItem("bienestar_"+k,JSON.stringify(v));
+return true;
+}catch(e){
+alert("No se pudieron guardar los datos.");
+return false;
 }
-function today(){
-const d=new Date();
+}
+
+function safe(s){
+return String(s??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",
+'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function dateKey(d){
 return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
+
+function today(){
+return dateKey(new Date());
+}
+
+function formatDate(s){
+return new Date(s+"T12:00:00").toLocaleDateString("es-UY");
+}
+
+function validDate(s){
+return typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(new Date(s+"T12:00:00").getTime());
+}
+
+function el(id){
+return document.getElementById(id);
+}
+
 let plan=load("plan",Array.from({length:7},()=>[0,0,0,0]));
-let selectedDay=(new Date().getDay()+6)%7;
 let weights=load("weights",[]);
 let walks=load("walks",[]);
 let checked=load("checked",{});
 let goals=load("goals",{start:0,first:0,final:0});
+let diary=load("diary",[]);
+let selectedDay=(new Date().getDay()+6)%7;
+let diaryDate=today();
+let editId=null;
+let activeTab="menu";
+
 function show(id){
+activeTab=id;
 document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
-document.getElementById(id).classList.remove("hidden");
+el(id).classList.remove("hidden");
+document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));
 renderAll();
 window.scrollTo(0,0);
 }
+
 function ingredients(opt){
 return opt[1].map(x=>"• "+x[1]+" "+x[2]+" de "+x[0]).join("<br>");
 }
+
 function choose(d,m,o){
 plan[d][m]=Number(o);
 save("plan",plan);
 renderAll();
 }
+
 function renderMenu(){
-document.getElementById("menu").innerHTML=`
+el("menu").innerHTML=`
 <h2>Mi menú diario</h2>
 <select onchange="selectedDay=Number(this.value);renderMenu()">
 ${days.map((d,i)=>`<option value="${i}" ${i===selectedDay?"selected":""}>${d}</option>`).join("")}
 </select>
+
 ${meals.map((m,i)=>`
 <div class="card">
-<div class="row"><h3>${m.name}</h3><strong>~${m.cal} kcal</strong></div>
+<div class="row">
+<h3>${m.name}</h3>
+<strong>~${m.cal} kcal</strong>
+</div>
 <small>${m.time}</small>
+
 ${m.options.map((o,j)=>`
 <label class="option">
 <input type="radio" name="meal${i}" ${plan[selectedDay][i]===j?"checked":""}
 onchange="choose(selectedDay,${i},${j})">
-${o[0]}</label>`).join("")}
-<div class="ingredients"><strong>Ingredientes</strong><br>${ingredients(m.options[plan[selectedDay][i]])}</div>
+${o[0]}
+</label>`).join("")}
+
+<div class="ingredients">
+<strong>Ingredientes</strong><br>
+${ingredients(m.options[plan[selectedDay][i]])}
+</div>
+
+<button class="full secondary" onclick="registerMeal(${i})">
+✓ Registrar comida consumida
+</button>
 </div>`).join("")}
+
 <div class="card">
-<small>Total diario orientativo</small>
-<div class="total">1.600 kcal</div>
+<small>Total diario planificado</small>
+<div class="total">~1.600 kcal</div>
 <button class="full" onclick="copyMenu()">Copiar mi menú</button>
 </div>
-<p class="notice">Calorías aproximadas, según marcas y preparación. Los pesos de carnes, pescado, arroz y papas son cocidos. El atún se pesa escurrido. Café sin azúcar y leche descremada. El objetivo calórico debe validarse individualmente.</p>`;
+
+<p class="notice">
+Las calorías son orientativas y dependen de las marcas y preparación.
+Los pesos de carnes, pescado, arroz y papas son cocidos.
+El atún se pesa escurrido.
+Café sin azúcar y leche descremada.
+</p>`;
 }
+
 async function copyText(text){
-try{await navigator.clipboard.writeText(text);alert("¡Copiado!")}
-catch(e){prompt("Copiá el texto:",text)}
+try{
+await navigator.clipboard.writeText(text);
+alert("¡Copiado!");
+}catch(e){
+prompt("Copiá el texto:",text);
 }
+}
+
 function copyMenu(){
 copyText(days[selectedDay]+"\n\n"+meals.map((m,i)=>{
 let o=m.options[plan[selectedDay][i]];
-return m.name+" - "+m.time+"\n"+o[0]+"\n"+o[1].map(x=>x[1]+" "+x[2]+" de "+x[0]).join("\n");
+return m.name+" - "+m.time+"\n"+o[0]+"\n"+
+o[1].map(x=>x[1]+" "+x[2]+" de "+x[0]).join("\n");
 }).join("\n\n")+"\n\nTotal orientativo: 1600 kcal");
 }
+
 function renderWeek(){
-document.getElementById("semana").innerHTML=`
+el("semana").innerHTML=`
 <h2>Planificación semanal</h2>
 <p>Elegí tus comidas para cada día.</p>
-<button class="full secondary" onclick="batch()">Repetir almuerzos y cenas cada dos días</button>
+
+<button class="full secondary" onclick="batch()">
+Repetir almuerzos y cenas cada dos días
+</button>
 <br><br>
+
 ${days.map((d,i)=>`
-<div class="card"><h3>${d}</h3>
+<div class="card">
+<h3>${d}</h3>
+
 ${meals.map((m,j)=>`
 <small>${m.name}</small>
 <select onchange="choose(${i},${j},this.value)">
 ${m.options.map((o,k)=>`<option value="${k}" ${plan[i][j]===k?"selected":""}>${o[0]}</option>`).join("")}
 </select>`).join("")}
+
 </div>`).join("")}`;
 }
+
 function batch(){
 for(let i=1;i<7;i+=2){
 plan[i][1]=plan[i-1][1];
@@ -412,6 +268,7 @@ plan[i][3]=plan[i-1][3];
 save("plan",plan);
 renderAll();
 }
+
 function shopping(){
 let list={};
 plan.forEach(day=>day.forEach((o,m)=>{
@@ -424,63 +281,112 @@ list[key][1]+=qty;
 }));
 return Object.values(list).sort((a,b)=>a[0].localeCompare(b[0]));
 }
+
 function toggleItem(i,v){
 const x=shopping()[i];
 checked[x[0]+"|"+x[2]+"|"+x[1]]=v;
 save("checked",checked);
 }
+
 function renderShopping(){
-document.getElementById("compras").innerHTML=`
+el("compras").innerHTML=`
 <h2>Lista de compras</h2>
 <p>Ingredientes para los siete días de tu menú.</p>
+
 <div class="card">
 ${shopping().map((x,i)=>`
 <div class="item">
-<input type="checkbox" id="item${i}" ${checked[x[0]+"|"+x[2]+"|"+x[1]]?"checked":""} onchange="toggleItem(${i},this.checked)">
-<label for="item${i}">${x[0]}<br><small>${x[1]} ${x[2]}</small></label>
+<input type="checkbox" id="item${i}"
+${checked[x[0]+"|"+x[2]+"|"+x[1]]?"checked":""}
+onchange="toggleItem(${i},this.checked)">
+<label for="item${i}">
+${x[0]}<br><small>${x[1]} ${x[2]}</small>
+</label>
 </div>`).join("")}
-<button class="full" onclick="copyText(shopping().map(x=>x[0]+': '+x[1]+' '+x[2]).join('\\n'))">Copiar lista</button>
+
+<button class="full" onclick="copyShopping()">Copiar lista</button>
 <button class="full secondary" onclick="checked={};save('checked',checked);renderShopping()">Desmarcar todo</button>
 </div>
-<p class="notice">Las cantidades de carnes, arroz, pescado y papas son pesos cocidos. Comprá una cantidad en crudo suficiente para compensar los cambios de peso durante la cocción.</p>`;
+
+<p class="notice">
+Las cantidades de carnes, arroz, pescado y papas corresponden a pesos cocidos.
+Considerá los cambios de peso durante la cocción al hacer las compras.
+</p>`;
 }
+
+function copyShopping(){
+copyText(shopping().map(x=>x[0]+": "+x[1]+" "+x[2]).join("\n"));
+}
+
 function saveGoals(){
-let start=Number(document.getElementById("start").value);
-let first=Number(document.getElementById("first").value);
-let final=Number(document.getElementById("final").value);
-if(!(start>first&&first>final&&final>0)){alert("Revisá los objetivos ingresados.");return}
+let start=Number(el("start").value);
+let first=Number(el("first").value);
+let final=Number(el("final").value);
+
+if(!(start>first&&first>final&&final>0)){
+alert("Revisá los objetivos ingresados.");
+return;
+}
+
 goals={start,first,final};
 save("goals",goals);
 renderWeight();
 }
+
 function addWeight(){
-let value=Number(document.getElementById("weightValue").value);
-let date=document.getElementById("weightDate").value;
-if(!date||!Number.isFinite(value)||value<=0){alert("Ingresá un peso válido.");return}
+let value=Number(el("weightValue").value);
+let date=el("weightDate").value;
+
+if(!validDate(date)||!Number.isFinite(value)||value<=0){
+alert("Ingresá un peso válido.");
+return;
+}
+
 weights=weights.filter(x=>x.date!==date);
 weights.push({date,value});
 weights.sort((a,b)=>a.date.localeCompare(b.date));
 save("weights",weights);
 renderWeight();
 }
+
 function chart(){
 if(weights.length<2)return "<p>Registrá al menos dos pesos para ver tu gráfico.</p>";
+
 let vals=weights.map(x=>x.value);
-let min=Math.min(...vals)-1,max=Math.max(...vals)+1;
-let points=vals.map((v,i)=>[35+i*270/(vals.length-1),15+(max-v)*125/(max-min)]);
-return `<svg viewBox="0 0 320 165">
+let min=Math.min(...vals)-1;
+let max=Math.max(...vals)+1;
+
+let first=new Date(weights[0].date+"T12:00:00").getTime();
+let last=new Date(weights[weights.length-1].date+"T12:00:00").getTime();
+
+let points=weights.map(x=>[
+35+(new Date(x.date+"T12:00:00").getTime()-first)*270/Math.max(1,last-first),
+15+(max-x.value)*125/(max-min)
+]);
+
+return `<svg viewBox="0 0 320 175">
 <text x="2" y="15" font-size="10" fill="#68776e">${max.toFixed(1)}</text>
 <text x="2" y="140" font-size="10" fill="#68776e">${min.toFixed(1)}</text>
 <polyline points="${points.map(p=>p.join(",")).join(" ")}" fill="none" stroke="#537c68" stroke-width="3"/>
 ${points.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#537c68"/>`).join("")}
+<text x="35" y="165" font-size="10">${formatDate(weights[0].date)}</text>
+<text x="305" y="165" text-anchor="end" font-size="10">${formatDate(weights[weights.length-1].date)}</text>
 </svg>`;
 }
+
+function progressBar(value){
+return `<div class="bar"><div style="width:${Math.max(0,Math.min(100,value))}%"></div></div>`;
+}
+
 function renderWeight(){
 let current=weights.length?weights[weights.length-1].value:goals.start;
 let lost=goals.start-current;
-let progress=goals.start>goals.final?Math.max(0,Math.min(100,lost/(goals.start-goals.final)*100)):0;
-document.getElementById("peso").innerHTML=`
+let progress=goals.start>goals.final?lost/(goals.start-goals.final)*100:0;
+let firstProgress=goals.start>goals.first?lost/(goals.start-goals.first)*100:0;
+
+el("peso").innerHTML=`
 <h2>Mi progreso</h2>
+
 <div class="card">
 <h3>Mis objetivos</h3>
 <small>Peso inicial (kg)</small>
@@ -491,82 +397,410 @@ document.getElementById("peso").innerHTML=`
 <input id="final" type="number" step="0.1" value="${goals.final||""}">
 <button class="full" onclick="saveGoals()">Guardar objetivos</button>
 </div>
+
 ${goals.start?`
 <div class="card">
 <div class="stats">
 <div class="stat">Peso actual<strong>${current.toFixed(1)} kg</strong></div>
-<div class="stat">Peso perdido<strong>${lost.toFixed(1)} kg</strong></div>
+<div class="stat">Variación perdida<strong>${lost.toFixed(1)} kg</strong></div>
 <div class="stat">Primer objetivo<strong>${goals.first} kg</strong></div>
 <div class="stat">Objetivo final<strong>${goals.final} kg</strong></div>
 </div>
-<div class="bar"><div style="width:${progress}%"></div></div>
-<small>${progress.toFixed(1)}% del objetivo final</small>
+<br>
+<strong>Primer objetivo</strong>
+${progressBar(firstProgress)}
+<small>${Math.max(0,current-goals.first).toFixed(1)} kg restantes</small>
+<br><br>
+<strong>Objetivo final</strong>
+${progressBar(progress)}
+<small>${Math.max(0,current-goals.final).toFixed(1)} kg restantes</small>
 </div>`:""}
+
 <div class="card">
 <h3>Registrar peso</h3>
 <input type="date" id="weightDate" value="${today()}">
 <input type="number" id="weightValue" step="0.1" placeholder="Peso en kg">
 <button class="full" onclick="addWeight()">Guardar peso</button>
 </div>
-<div class="card"><h3>Mi evolución</h3>${chart()}</div>
-<div class="card"><h3>Historial</h3>
-${weights.slice().reverse().map(x=>`
-<div class="item"><label>${x.date}</label><strong>${x.value} kg</strong>
-<button onclick="deleteWeight('${x.date}')">✕</button></div>`).join("")||"Todavía no hay registros."}
+
+<div class="card">
+<h3>Mi evolución</h3>
+${chart()}
 </div>
-<p class="notice">Los datos se guardan únicamente en este navegador. Pueden perderse si borrás los datos de Safari o cambiás de dispositivo.</p>`;
+
+<div class="card">
+<h3>Historial</h3>
+${weights.slice().reverse().map(x=>`
+<div class="item">
+<label>${formatDate(x.date)}</label>
+<strong>${x.value} kg</strong>
+<button onclick="deleteWeight('${x.date}')">✕</button>
+</div>`).join("")||"Todavía no hay registros."}
+</div>
+
+<p class="notice">El peso puede fluctuar por líquidos y otros factores. Observá la tendencia a largo plazo.</p>`;
 }
+
 function deleteWeight(date){
 if(!confirm("¿Eliminar este registro?"))return;
 weights=weights.filter(x=>x.date!==date);
 save("weights",weights);
 renderWeight();
 }
+
 function addWalk(){
-let date=document.getElementById("walkDate").value;
-let mins=Number(document.getElementById("minutes").value);
-if(!date||!Number.isFinite(mins)||mins<=0||mins>1440){alert("Ingresá minutos válidos.");return}
+let date=el("walkDate").value;
+let mins=Number(el("minutes").value);
+
+if(!validDate(date)||!Number.isFinite(mins)||mins<=0||mins>1440){
+alert("Ingresá minutos válidos.");
+return;
+}
+
 walks.push({date,mins});
 save("walks",walks);
 renderWalks();
 }
+
 function deleteWalk(i){
 if(!confirm("¿Eliminar esta caminata?"))return;
 walks.splice(i,1);
 save("walks",walks);
 renderWalks();
 }
+
 function renderWalks(){
 let total=walks.filter(x=>x.date===today()).reduce((s,x)=>s+x.mins,0);
-document.getElementById("caminatas").innerHTML=`
+let start=new Date();
+start.setDate(start.getDate()-6);
+let week=walks.filter(x=>x.date>=dateKey(start)&&x.date<=today()).reduce((s,x)=>s+x.mins,0);
+
+el("caminatas").innerHTML=`
 <h2>Mis caminatas</h2>
+
 <div class="card">
-<small>Minutos caminados hoy</small>
-<div class="total">${total} min</div>
-<p>Sumá tus paseos y aumentá el tiempo progresivamente.</p>
+<div class="stats">
+<div class="stat">Hoy<strong>${total} min</strong></div>
+<div class="stat">Últimos 7 días<strong>${week} min</strong></div>
 </div>
+<p>Cada paseo cuenta.</p>
+</div>
+
 <div class="card">
 <h3>Registrar caminata</h3>
 <input type="date" id="walkDate" value="${today()}">
 <input type="number" id="minutes" placeholder="Minutos caminados">
 <button class="full" onclick="addWalk()">Guardar caminata</button>
 </div>
+
 <div class="card">
 <h3>Historial</h3>
 ${walks.map((x,i)=>`
-<div class="item"><label>${x.date}</label><strong>${x.mins} min</strong>
-<button onclick="deleteWalk(${i})">✕</button></div>`).reverse().join("")||"Todavía no hay caminatas registradas."}
+<div class="item">
+<label>${formatDate(x.date)}</label>
+<strong>${x.mins} min</strong>
+<button onclick="deleteWalk(${i})">✕</button>
+</div>`).reverse().join("")||"Todavía no hay caminatas registradas."}
 </div>
-<p class="notice">Aumentá la duración según tu tolerancia, sin forzar si aparecen molestias.</p>`;
+
+<p class="notice">
+Aumentá la duración progresivamente según tu tolerancia.
+No fuerces si aparecen molestias.
+</p>`;
 }
+
+function registerMeal(i){
+let m=meals[i];
+let o=m.options[plan[selectedDay][i]];
+
+diaryDate=today();
+editId=null;
+show("diario");
+
+el("dType").value=m.name;
+el("dFood").value=o[0];
+el("dAmount").value=o[1].map(x=>x[1]+" "+x[2]+" de "+x[0]).join("\n");
+el("dCalories").value=m.cal;
+}
+
+function changeDiaryDate(date){
+if(!validDate(date))return;
+let draft={
+type:el("dType").value,
+food:el("dFood").value,
+amount:el("dAmount").value,
+cal:el("dCalories").value
+};
+
+diaryDate=date;
+renderDiary();
+
+el("dType").value=draft.type;
+el("dFood").value=draft.food;
+el("dAmount").value=draft.amount;
+el("dCalories").value=draft.cal;
+}
+
+function saveMeal(){
+let date=el("dDate").value;
+let type=el("dType").value;
+let food=el("dFood").value.trim();
+let amount=el("dAmount").value.trim();
+let raw=el("dCalories").value;
+let cal=raw===""?null:Number(raw);
+
+if(!validDate(date)||!food||(cal!==null&&(!Number.isFinite(cal)||cal<0))){
+alert("Revisá los datos de la comida.");
+return;
+}
+
+let record={
+id:editId||Date.now().toString()+"-"+Math.random().toString(36).slice(2,8),
+date,type,food,amount,cal
+};
+
+let updated=diary.filter(x=>x.id!==record.id);
+updated.push(record);
+
+if(!save("diary",updated))return;
+
+diary=updated;
+diaryDate=date;
+editId=null;
+renderDiary();
+}
+
+function editMeal(i){
+let x=diary[i];
+if(!x)return;
+
+diaryDate=x.date;
+editId=x.id;
+renderDiary();
+
+el("dType").value=x.type;
+el("dFood").value=x.food;
+el("dAmount").value=x.amount;
+el("dCalories").value=x.cal??"";
+
+window.scrollTo(0,0);
+}
+
+function removeMeal(i){
+if(!confirm("¿Eliminar esta comida?"))return;
+
+let updated=diary.filter((x,j)=>j!==i);
+if(!save("diary",updated))return;
+
+diary=updated;
+editId=null;
+renderDiary();
+}
+
+function weeklyAverage(){
+let end=new Date(diaryDate+"T12:00:00");
+let start=new Date(end);
+start.setDate(start.getDate()-6);
+
+let totals={};
+
+diary.forEach(x=>{
+let d=new Date(x.date+"T12:00:00");
+if(d>=start&&d<=end&&x.cal!==null){
+totals[x.date]=(totals[x.date]||0)+x.cal;
+}
+});
+
+let vals=Object.values(totals);
+return vals.length?
+Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)+" kcal":
+"Sin registros";
+}
+
+function openDiaryDay(date){
+diaryDate=date;
+editId=null;
+renderDiary();
+window.scrollTo(0,0);
+}
+
+function renderDiary(){
+let records=diary.map((x,i)=>({...x,index:i})).filter(x=>x.date===diaryDate);
+let total=records.reduce((s,x)=>s+(x.cal??0),0);
+
+el("diario").innerHTML=`
+<h2>Mi diario de alimentación</h2>
+
+<div class="card">
+<h3>Fecha del registro</h3>
+<input id="dDate" type="date" value="${diaryDate}" onchange="changeDiaryDate(this.value)">
+
+<div class="stats">
+<div class="stat">Calorías registradas<strong>${Math.round(total)} kcal</strong></div>
+<div class="stat">Comidas registradas<strong>${records.length}</strong></div>
+</div>
+
+<p class="notice">
+Total estimado de las comidas registradas, no necesariamente de todo lo consumido.
+</p>
+</div>
+
+<div class="card">
+<h3>${editId?"Editar comida":"Registrar comida"}</h3>
+
+<small>Tipo de comida</small>
+<select id="dType">
+<option>Desayuno</option>
+<option>Almuerzo</option>
+<option>Merienda</option>
+<option>Cena</option>
+<option>Extra</option>
+</select>
+
+<small>Alimento o preparación</small>
+<input id="dFood" placeholder="¿Qué comiste?">
+
+<small>Ingredientes y cantidades</small>
+<textarea id="dAmount" placeholder="Detallá lo que consumiste"></textarea>
+
+<small>Calorías aproximadas (opcional)</small>
+<input id="dCalories" type="number" min="0" step="1" placeholder="kcal">
+
+<p class="notice">
+Si modificás las cantidades, ajustá también las calorías.
+Podés dejarlas vacías si no las conocés.
+</p>
+
+<button class="full" onclick="saveMeal()">Guardar comida</button>
+
+${editId?'<button class="full secondary" onclick="editId=null;renderDiary()">Cancelar edición</button>':""}
+</div>
+
+<div class="card">
+<h3>Comidas del día</h3>
+
+${records.map(x=>`
+<div class="record">
+<small>${safe(x.type)}</small>
+<h3>${safe(x.food)}</h3>
+<div style="white-space:pre-wrap;font-size:14px">${safe(x.amount)}</div>
+<p><strong>${x.cal===null?"Calorías sin registrar":x.cal+" kcal aprox."}</strong></p>
+<button class="secondary" onclick="editMeal(${x.index})">Editar</button>
+<button class="secondary" onclick="removeMeal(${x.index})">Eliminar</button>
+</div>`).join("")||"<p>Todavía no registraste comidas para esta fecha.</p>"}
+</div>
+
+<div class="card">
+<h3>Promedio de los últimos 7 días</h3>
+<div class="total">${weeklyAverage()}</div>
+<p class="notice">
+Promedio de calorías registradas en los días con datos calóricos, incluyendo días incompletos.
+</p>
+</div>
+
+<div class="card">
+<h3>Histórico de comidas</h3>
+
+${[...new Set(diary.map(x=>x.date))].sort().reverse().map(d=>{
+let r=diary.filter(x=>x.date===d);
+let t=r.reduce((s,x)=>s+(x.cal??0),0);
+return `
+<div class="item">
+<label>
+<strong>${formatDate(d)}</strong><br>
+<small>${r.length} registros · ${Math.round(t)} kcal registradas</small>
+</label>
+<button onclick="openDiaryDay('${d}')">Ver día</button>
+</div>`;
+}).join("")||"<p>Sin registros anteriores.</p>"}
+</div>
+
+<div class="card">
+<h3>Respaldo de mis datos</h3>
+<p>Guardá una copia de tu menú, peso, caminatas y comidas.</p>
+
+<button class="full" onclick="backup()">Exportar respaldo</button>
+
+<p>Restaurar un respaldo anterior:</p>
+<input type="file" accept=".json,application/json" onchange="restore(this.files[0])">
+
+<p class="notice">
+El respaldo contiene información personal.
+Guardalo en un lugar privado.
+Los registros se almacenan en este navegador y pueden perderse si eliminás sus datos.
+</p>
+</div>`;
+}
+
+function backup(){
+let data={plan,weights,walks,goals,checked,diary};
+let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+let url=URL.createObjectURL(blob);
+let a=document.createElement("a");
+
+a.href=url;
+a.download="mi-bienestar-respaldo-"+today()+".json";
+document.body.appendChild(a);
+a.click();
+a.remove();
+
+setTimeout(()=>URL.revokeObjectURL(url),3000);
+}
+
+async function restore(file){
+if(!file)return;
+
+try{
+let d=JSON.parse(await file.text());
+
+if(!Array.isArray(d.plan)||d.plan.length!==7||
+!d.plan.every(day=>Array.isArray(day)&&day.length===4&&day.every(n=>Number.isInteger(n)&&n>=0&&n<=2))||
+!Array.isArray(d.weights)||
+!d.weights.every(x=>validDate(x.date)&&Number.isFinite(x.value)&&x.value>0)||
+!Array.isArray(d.walks)||
+!d.walks.every(x=>validDate(x.date)&&Number.isFinite(x.mins)&&x.mins>0&&x.mins<=1440)||
+!Array.isArray(d.diary)||
+!d.diary.every(x=>validDate(x.date)&&typeof x.id==="string"&&typeof x.food==="string"&&typeof x.type==="string"&&typeof x.amount==="string"&&(x.cal===null||(Number.isFinite(x.cal)&&x.cal>=0)))||
+!d.goals||
+!["start","first","final"].every(k=>Number.isFinite(d.goals[k])&&d.goals[k]>=0)||
+!d.checked||typeof d.checked!=="object"){
+throw Error("Formato inválido");
+}
+
+if(!confirm("¿Reemplazar los registros actuales por los del respaldo?"))return;
+
+plan=d.plan;
+weights=d.weights.sort((a,b)=>a.date.localeCompare(b.date));
+walks=d.walks;
+goals=d.goals;
+checked=d.checked;
+diary=d.diary;
+
+let ok=true;
+Object.entries({plan,weights,walks,goals,checked,diary}).forEach(([k,v])=>{
+if(!save(k,v))ok=false;
+});
+
+editId=null;
+renderAll();
+
+if(ok)alert("Respaldo restaurado correctamente.");
+
+}catch(e){
+alert("El archivo no es un respaldo válido.");
+}
+}
+
 function renderAll(){
 renderMenu();
 renderWeek();
 renderShopping();
 renderWeight();
 renderWalks();
+renderDiary();
 }
-renderAll();
+
+show("menu");
 </script>
 </body>
 </html>
